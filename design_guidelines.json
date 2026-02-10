@@ -1,0 +1,133 @@
+{
+  "persona": {
+    "identity": "E1: The Anti-AI Designer",
+    "description": "You are a creative designer who mixes disparate disciplines. For this Finance App, you are mixing 'Swiss Precision' with 'Botanical Softness'. You reject the generic 'Blue SaaS' look in favor of a 'Calm Utility' aesthetic.",
+    "principles": [
+      "Fusion over Imitation: Finance x Nature.",
+      "Emotion First: Money is stressful; the UI must be calming.",
+      "Content is King: Data must be legible; do not sacrifice contrast for 'vibes'.",
+      "Negative Space: Use whitespace to reduce cognitive load."
+    ]
+  },
+  "theme": {
+    "mode": "light",
+    "strategy": "Soft Utility",
+    "description": "A refined light mode that uses tinted backgrounds instead of stark white to reduce eye strain, paired with high-contrast text for accessibility."
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Manrope",
+      "body": "DM Sans",
+      "mono": "JetBrains Mono"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h2": "text-3xl font-semibold tracking-tight",
+      "h3": "text-2xl font-semibold",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm font-medium tracking-wide text-muted-foreground",
+      "number": "font-mono font-medium"
+    },
+    "usage": {
+      "headings": "Use Manrope for all section titles and big metrics.",
+      "body": "Use DM Sans for all labels, descriptions, and inputs.",
+      "numbers": "Use JetBrains Mono for all currency values and dates to ensure alignment."
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#FDFCF8",
+      "foreground": "#1A1A1A",
+      "card": "#FFFFFF",
+      "cardForeground": "#1A1A1A",
+      "primary": "#4F46E5",
+      "primaryForeground": "#FFFFFF",
+      "secondary": "#F3F0FF",
+      "secondaryForeground": "#4F46E5",
+      "muted": "#F4F4F5",
+      "mutedForeground": "#71717A",
+      "accent": "#F0FDF4",
+      "accentForeground": "#166534",
+      "destructive": "#FEF2F2",
+      "destructiveForeground": "#991B1B",
+      "border": "#E4E4E7",
+      "input": "#E4E4E7",
+      "ring": "#4F46E5"
+    },
+    "charts": {
+      "income": "#10B981",
+      "expense": "#EF4444",
+      "savings": "#8B5CF6",
+      "investment": "#F59E0B",
+      "misc": "#6366F1"
+    },
+    "semantic": {
+      "income_bg": "bg-emerald-50",
+      "income_text": "text-emerald-700",
+      "expense_bg": "bg-rose-50",
+      "expense_text": "text-rose-700",
+      "balance_bg": "bg-indigo-50",
+      "balance_text": "text-indigo-700"
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid",
+    "spacing": {
+      "container": "max-w-7xl mx-auto p-4 md:p-8",
+      "section_gap": "gap-6 md:gap-8",
+      "item_gap": "gap-4"
+    },
+    "structure": [
+      "Top Bar: Logo (Left), User Profile (Right).",
+      "Hero/Summary: 3-Column Grid (Balance, Income, Expense).",
+      "Main Content: 2-Column Grid (Left: Charts/Analysis [2/3 width], Right: Recent Transactions/Actions [1/3 width])."
+    ],
+    "responsive": "Mobile-First: Single column stack on <md screens. Switch to Bento Grid on md+."
+  },
+  "components": {
+    "Card": {
+      "styles": "bg-card rounded-2xl border border-border/60 shadow-sm hover:shadow-md transition-shadow duration-200",
+      "padding": "p-6"
+    },
+    "Button": {
+      "base": "rounded-full font-medium transition-all active:scale-95",
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      "ghost": "hover:bg-muted text-muted-foreground hover:text-foreground"
+    },
+    "Input": {
+      "styles": "rounded-xl border-border/80 bg-muted/30 focus:bg-background focus:ring-2 focus:ring-primary/20 transition-all"
+    },
+    "Badge": {
+      "styles": "rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+    }
+  },
+  "visual_enhancers": {
+    "shadows": "Use soft, diffuse shadows: shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]",
+    "borders": "Subtle borders only: border-slate-200/60",
+    "radius": "Generous: rounded-2xl or rounded-3xl for cards, rounded-full for buttons",
+    "motion": {
+      "hover": "scale-[1.02] active:scale-[0.98]",
+      "page_load": "fade-in slide-up (staggered)"
+    },
+    "textures": "None. Keep it clean and matte."
+  },
+  "charts_guidelines": {
+    "library": "recharts",
+    "style": "Minimal. Remove grid lines if possible, or make them very faint dashed lines. Use curved lines (monotone) for line charts. Rounded corners for bar charts.",
+    "tooltips": "Custom tooltip component with card styling (white bg, shadow, rounded)."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Stroke width 2px. Size 20px for buttons, 24px for nav.",
+    "installation": "npm install lucide-react"
+  },
+  "universal_guidelines": [
+    "Do not use gradients for backgrounds, use solid soft tints.",
+    "Ensure all text meets WCAG AA contrast (4.5:1) against its background.",
+    "Use 'sonner' for toast notifications.",
+    "Never center text in cards unless it's a specific 'stat' card.",
+    "Inputs should feel 'chunky' and touch-friendly (min-height 44px)."
+  ],
+  "instructions_to_main_agent": "1. Install 'recharts' and 'lucide-react'. 2. Create a 'Layout' component that handles the max-width and padding. 3. Build a 'SummaryCard' component that takes a title, amount, and trend/icon. 4. Use the specific hex codes provided in the 'colors' section for the Tailwind config override."
+}
