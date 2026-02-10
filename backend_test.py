@@ -41,10 +41,14 @@ class AuthenticatedBudgetPlannerAPITester:
         print(f"{status} - {name}: {details}")
         return success
 
-    def run_request(self, method, endpoint, expected_status, data=None, params=None):
+    def run_request(self, method, endpoint, expected_status, data=None, params=None, require_auth=True):
         """Make HTTP request and validate response"""
         url = f"{self.api_base}/{endpoint}"
         headers = {'Content-Type': 'application/json'}
+        
+        # Add auth header if required and available
+        if require_auth and self.session_token:
+            headers['Authorization'] = f'Bearer {self.session_token}'
         
         try:
             if method == 'GET':
