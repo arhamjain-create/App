@@ -72,18 +72,100 @@ class AuthenticatedBudgetPlannerAPITester:
         except Exception as e:
             return False, str(e), 0
 
+    def setup_test_user(self):
+        """Create test user and session in MongoDB"""
+        try:
+            timestamp = int(datetime.now().timestamp())
+            self.user_id = f"test-user-{timestamp}"
+            self.session_token = f"test_session_{timestamp}"
+            
+            # Create test user and session using MongoDB
+            mongo_script = f"""
+use('test_database');
+db.users.insertOne({{
+  user_id: '{self.user_id}',
+  email: 'test.user.{timestamp}@example.com',
+  name: 'Test User {timestamp}',
+  picture: 'https://via.placeholder.com/150',
+  created_at: new Date()
+}});
+db.user_sessions.insertOne({{
+  user_id: '{self.user_id}',
+  session_token: '{self.session_token}',
+  expires_at: new Date(Date.now() + 7*24*60*60*1000),
+  created_at: new Date()
+}});
+print('Test user setup complete');
+"""
+            
+            result = subprocess.run(['mongosh', '--eval', mongo_script], 
+                                  capture_output=True, text=True)
+            success = result.returncode == 0
+            return self.log_test("Setup Test User", success, 
+                               f"User ID: {self.user_id}, Session: {self.session_token[:20]}...")
+        except Exception as e:
+            return self.log_test("Setup Test User", False, f"Error: {str(e)}")
+
+    def cleanup_test_user(self):
+        """Remove test user and session from MongoDB"""
+        try:
+            mongo_script = f"""
+use('test_database');
+db.users.deleteOne({{user_id: '{self.user_id}'}});
+db.user_sessions.deleteOne({{user_id: '{self.user_id}'}});
+print('Test user cleanup complete');
+"""
+            result = subprocess.run(['mongosh', '--eval', mongo_script], 
+                                  capture_output=True, text=True)
+            success = result.returncode == 0
+            return self.log_test("Cleanup Test User", success, "Test user data removed")
+        except Exception as e:
+            return self.log_test("Cleanup Test User", False, f"Error: {str(e)}")
+
+    def test_auth_me(self):
+        """Test /api/auth/me endpoint"""
+        success, data, status = self.run_request('GET', 'auth/me', 200)
+        has_user_data = success and data and 'user_id' in data and 'email' in data
+        return self.log_test("Auth Me", has_user_data, 
+                           f"Status: {status}, User data: {data.get('email', 'None') if data else 'None'}")
+
+    def test_auth_required(self):
+        """Test that endpoints require authentication"""
+        # Temporarily clear session token
+        temp_token = self.session_token
+        self.session_token = None
+        
+        success, data, status = self.run_request('GET', 'transactions', 401)
+        
+        # Restore token
+        self.session_token = temp_token
+        
+        return self.log_test("Auth Required", success, 
+                           f"Unauthorized request properly rejected with status: {status}")
+
+    def test_logout(self):
+        """Test logout endpoint"""
+        success, data, status = self.run_request('POST', 'auth/logout', 200)
+        return self.log_test("Logout", success, f"Status: {status}")
+
     def test_initialization(self):
-        """Test app initialization"""
-        success, data, status = self.run_request('POST', 'init', 200)
-        return self.log_test("App Initialization", success, 
-                           f"Status: {status}, Response: {data}")
+        """Test app initialization - removed as it doesn't exist in auth version"""
+        return self.log_test("App Initialization", True, "Skipped - not applicable with auth")
 
     def test_get_categories(self):
         """Test getting categories"""
         success, data, status = self.run_request('GET', 'categories', 200)
         has_data = success and isinstance(data, list) and len(data) > 0
-        return self.log_test("Get Categories", has_data, 
-                           f"Status: {status}, Categories count: {len(data) if data else 0}")
+        # Check that categories are user-specific
+        user_specific = True
+        if has_data:
+            for cat in data:
+                if 'user_id' not in cat or cat['user_id'] != self.user_id:
+                    user_specific = False
+                    break
+        
+        return self.log_test("Get Categories", has_data and user_specific, 
+                           f"Status: {status}, Categories count: {len(data) if data else 0}, User-specific: {user_specific}")
 
     def test_create_category(self):
         """Test creating a new category"""
@@ -97,9 +179,13 @@ class AuthenticatedBudgetPlannerAPITester:
         success, data, status = self.run_request('POST', 'categories', 200, category_data)
         if success and data and 'id' in data:
             self.test_category_id = data['id']
+            # Verify user_id is set correctly
+            user_id_correct = data.get('user_id') == self.user_id
+        else:
+            user_id_correct = False
         
-        return self.log_test("Create Category", success, 
-                           f"Status: {status}, Category ID: {data.get('id') if data else None}")
+        return self.log_test("Create Category", success and user_id_correct, 
+                           f"Status: {status}, Category ID: {data.get('id') if data else None}, User ID correct: {user_id_correct}")
 
     def test_create_transaction(self):
         """Test creating a transaction"""
@@ -121,15 +207,27 @@ class AuthenticatedBudgetPlannerAPITester:
         success, data, status = self.run_request('POST', 'transactions', 200, transaction_data)
         if success and data and 'id' in data:
             self.test_transaction_id = data['id']
+            # Verify user_id is set correctly
+            user_id_correct = data.get('user_id') == self.user_id
+        else:
+            user_id_correct = False
         
-        return self.log_test("Create Transaction", success, 
-                           f"Status: {status}, Transaction ID: {data.get('id') if data else None}")
+        return self.log_test("Create Transaction", success and user_id_correct, 
+                           f"Status: {status}, Transaction ID: {data.get('id') if data else None}, User ID correct: {user_id_correct}")
 
     def test_get_transactions(self):
         """Test getting transactions"""
         success, data, status = self.run_request('GET', 'transactions', 200)
-        return self.log_test("Get Transactions", success, 
-                           f"Status: {status}, Transactions count: {len(data) if data else 0}")
+        # Verify transactions are user-specific
+        user_specific = True
+        if success and data:
+            for trans in data:
+                if 'user_id' not in trans or trans['user_id'] != self.user_id:
+                    user_specific = False
+                    break
+        
+        return self.log_test("Get Transactions", success and user_specific, 
+                           f"Status: {status}, Transactions count: {len(data) if data else 0}, User-specific: {user_specific}")
 
     def test_get_transactions_with_filter(self):
         """Test getting transactions with date filter"""
@@ -163,15 +261,27 @@ class AuthenticatedBudgetPlannerAPITester:
         success, data, status = self.run_request('POST', 'budget-goals', 200, goal_data)
         if success and data and 'id' in data:
             self.test_goal_id = data['id']
+            # Verify user_id is set correctly
+            user_id_correct = data.get('user_id') == self.user_id
+        else:
+            user_id_correct = False
         
-        return self.log_test("Create Budget Goal", success, 
-                           f"Status: {status}, Goal ID: {data.get('id') if data else None}")
+        return self.log_test("Create Budget Goal", success and user_id_correct, 
+                           f"Status: {status}, Goal ID: {data.get('id') if data else None}, User ID correct: {user_id_correct}")
 
     def test_get_budget_goals(self):
         """Test getting budget goals"""
         success, data, status = self.run_request('GET', 'budget-goals', 200)
-        return self.log_test("Get Budget Goals", success, 
-                           f"Status: {status}, Goals count: {len(data) if data else 0}")
+        # Verify goals are user-specific
+        user_specific = True
+        if success and data:
+            for goal in data:
+                if 'user_id' not in goal or goal['user_id'] != self.user_id:
+                    user_specific = False
+                    break
+        
+        return self.log_test("Get Budget Goals", success and user_specific, 
+                           f"Status: {status}, Goals count: {len(data) if data else 0}, User-specific: {user_specific}")
 
     def test_get_summary(self):
         """Test getting summary data"""
@@ -185,7 +295,8 @@ class AuthenticatedBudgetPlannerAPITester:
         """Test CSV export"""
         try:
             url = f"{self.api_base}/export/csv"
-            response = requests.get(url)
+            headers = {'Authorization': f'Bearer {self.session_token}'} if self.session_token else {}
+            response = requests.get(url, headers=headers)
             success = response.status_code == 200 and 'text/csv' in response.headers.get('content-type', '')
             return self.log_test("Export CSV", success, 
                                f"Status: {response.status_code}, Content-Type: {response.headers.get('content-type')}")
@@ -218,24 +329,40 @@ class AuthenticatedBudgetPlannerAPITester:
 
     def run_all_tests(self):
         """Run all API tests"""
-        print("🚀 Starting Budget Planner API Tests...\n")
+        print("🚀 Starting Authenticated Budget Planner API Tests...\n")
         
-        # Core functionality tests
-        self.test_initialization()
-        self.test_get_categories()
-        self.test_create_category()
-        self.test_create_transaction()
-        self.test_get_transactions()
-        self.test_get_transactions_with_filter()
-        self.test_create_budget_goal()
-        self.test_get_budget_goals()
-        self.test_get_summary()
-        self.test_export_csv()
+        # Setup test user first
+        if not self.setup_test_user():
+            print("❌ Failed to setup test user. Aborting tests.")
+            return False
         
-        # Cleanup tests
-        self.test_delete_transaction()
-        self.test_delete_budget_goal()
-        self.test_delete_category()
+        try:
+            # Auth tests
+            self.test_auth_me()
+            self.test_auth_required()
+            
+            # Core functionality tests
+            self.test_get_categories()
+            self.test_create_category()
+            self.test_create_transaction()
+            self.test_get_transactions()
+            self.test_get_transactions_with_filter()
+            self.test_create_budget_goal()
+            self.test_get_budget_goals()
+            self.test_get_summary()
+            self.test_export_csv()
+            
+            # Cleanup tests
+            self.test_delete_transaction()
+            self.test_delete_budget_goal()
+            self.test_delete_category()
+            
+            # Auth cleanup
+            self.test_logout()
+            
+        finally:
+            # Always cleanup test user
+            self.cleanup_test_user()
         
         # Print summary
         print(f"\n📊 Test Summary:")
@@ -247,7 +374,7 @@ class AuthenticatedBudgetPlannerAPITester:
 
 def main():
     """Main test execution"""
-    tester = BudgetPlannerAPITester()
+    tester = AuthenticatedBudgetPlannerAPITester()
     success = tester.run_all_tests()
     return 0 if success else 1
 
