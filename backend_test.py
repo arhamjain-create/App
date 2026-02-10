@@ -2,14 +2,20 @@ import requests
 import sys
 from datetime import datetime
 import json
+import subprocess
+import uuid
 
-class BudgetPlannerAPITester:
+class AuthenticatedBudgetPlannerAPITester:
     def __init__(self, base_url="https://monthly-budget-88.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_base = f"{base_url}/api"
         self.tests_run = 0
         self.tests_passed = 0
         self.test_results = []
+        
+        # Auth data
+        self.session_token = None
+        self.user_id = None
         
         # Store test data IDs
         self.test_category_id = None
