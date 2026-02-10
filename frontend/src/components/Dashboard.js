@@ -15,8 +15,11 @@ const Dashboard = ({ transactions, categories, budgetGoals, dateRange, setDateRa
 
   useEffect(() => {
     fetchSummary();
+  }, [dateRange]);
+
+  useEffect(() => {
     filterTransactions();
-  }, [dateRange, transactions]);
+  }, [transactions, dateRange]);
 
   const fetchSummary = async () => {
     try {
